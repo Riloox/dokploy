@@ -70,12 +70,13 @@ export const getBackupFileName = (
 
 // files start with the backup's appName; older ones only with the timestamp or custom name
 export const getBackupFilesInclude = (backup: BackupSchedule) => {
-	if (backup.databaseType === "web-server") return "*.zip";
+	const start = backup.databaseType === "web-server" ? "webserver-backup-" : "";
 	const date = "[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][T_]*";
 	const legacy = backup.customName
-		? `${date},${backup.customName}-${date}`
-		: date;
-	return `{${backup.appName}-*,${legacy}}.{sql.gz,bson.gz}`;
+		? `${start}${date},${start}${backup.customName}-${date}`
+		: `${start}${date}`;
+	const extension = start ? "zip" : "{sql.gz,bson.gz}";
+	return `{${start}${backup.appName}-*,${legacy}}.${extension}`;
 };
 
 export const normalizeS3Path = (prefix: string) => {
@@ -339,5 +340,6 @@ const getServiceAppName = (backup: BackupSchedule) => {
 	);
 };
 
+// a custom prefix is used as is; the default "/" keeps a folder per service
 export const getBackupFolder = (backup: BackupSchedule) =>
-	`${getServiceAppName(backup)}/${normalizeS3Path(backup.prefix)}`;
+	normalizeS3Path(backup.prefix) || `${getServiceAppName(backup)}/`;

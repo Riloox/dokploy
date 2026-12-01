@@ -6,6 +6,7 @@ import { keepLatestNBackups } from "@dokploy/server/utils/backups";
 import {
 	getBackupFileName,
 	getBackupFilesInclude,
+	getBackupFolder,
 	getMysqlBackupCommand,
 	normalizeS3Path,
 } from "@dokploy/server/utils/backups/utils";
@@ -154,13 +155,43 @@ describe("getBackupFilesInclude", () => {
 		).toBe(`{backup-a-*,${date},daily-${date}}.{sql.gz,bson.gz}`);
 	});
 
-	test("web-server backups already have a folder of their own", () => {
+	test("web-server backups match their own zip files", () => {
 		expect(
 			getBackupFilesInclude({
 				appName: "backup-a",
 				databaseType: "web-server",
+				customName: null,
 			} as never),
-		).toBe("*.zip");
+		).toBe(`{webserver-backup-backup-a-*,webserver-backup-${date}}.zip`);
+	});
+});
+
+describe("getBackupFolder", () => {
+	const pg = {
+		prefix: "/",
+		appName: "backup-a",
+		postgres: { appName: "pg-app" },
+	};
+
+	test("a custom prefix is used as is", () => {
+		expect(
+			getBackupFolder({ ...pg, prefix: "/dokploy/server1/" } as never),
+		).toBe("dokploy/server1/");
+	});
+
+	test("the default prefix keeps a folder per service", () => {
+		expect(getBackupFolder(pg as never)).toBe("pg-app/");
+		expect(
+			getBackupFolder({
+				...pg,
+				postgres: null,
+				compose: { appName: "cmp" },
+				serviceName: "db",
+			} as never),
+		).toBe("cmp_db/");
+		expect(
+			getBackupFolder({ prefix: "/", appName: "backup-web" } as never),
+		).toBe("backup-web/");
 	});
 });
 

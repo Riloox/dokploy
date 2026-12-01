@@ -150,7 +150,7 @@ describe("resolveBackupAccess", () => {
 		mocks.findMemberByUserId.mockResolvedValue({ role: "admin" });
 		await expect(resolveBackupAccess(ctx, "backup-1")).resolves.toMatchObject({
 			serverId: null,
-			path: ":s3:bucket/web/db/",
+			path: ":s3:bucket/db/",
 		});
 	});
 });
@@ -184,7 +184,7 @@ describe("listBackupFilesByBackupId", () => {
 		const [serverId, command] = mocks.execAsyncRemote.mock.calls[0] ?? [];
 		expect(serverId).toBe("server-1");
 		expect(command.replace(/\\/g, "")).toContain(
-			"--use-server-modtime --include {web-*,[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][T_]*}.{sql.gz,bson.gz} :s3:bucket/pg-app/db/",
+			"--use-server-modtime --include {web-*,[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9][T_]*}.{sql.gz,bson.gz} :s3:bucket/db/",
 		);
 		expect(mocks.execAsync).not.toHaveBeenCalled();
 	});
@@ -228,9 +228,7 @@ describe("getBackupDownloadUrl", () => {
 		});
 		const [command] = mocks.execAsync.mock.calls[0] ?? [];
 		expect(command).toContain("rclone link --expire 15m");
-		expect(command.replace(/\\/g, "")).toContain(
-			":s3:bucket/pg-app/db/x.sql.gz",
-		);
+		expect(command.replace(/\\/g, "")).toContain(":s3:bucket/db/x.sql.gz");
 	});
 
 	it("maps object not found to NOT_FOUND", async () => {
